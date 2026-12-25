@@ -17,7 +17,7 @@
   const P = [[90, 44], [275, 115], [130, 187], [100, 259], [275, 331], [310, 402], [140, 474], [100, 546], [285, 616]];
   function railPath() { let d = `M${P[0]}`; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(P.length - 1, i + 2)]; d += `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`; } return d; }
   function drawMap() {
-    const nav = $('#subjects'); nav.innerHTML = ''; courses.forEach(c => { const b = h('button', c === course ? 'on' : '', c.subject); b.setAttribute('aria-pressed', c === course); b.onclick = () => { T.sfx('tap'); setCourse(c); $('#map').classList.remove('open'); drawMap(); }; nav.append(b); });
+    const nav = $('#subjects'); nav.innerHTML = ''; grades(); courses.filter(c => c.grade === course.grade).forEach(c => { const b = h('button', c === course ? 'on' : '', c.subject); b.setAttribute('aria-pressed', c === course); b.onclick = () => { T.sfx('tap'); setCourse(c); $('#map').classList.remove('open'); drawMap(); }; nav.append(b); });
     const d = railPath(), tr = [[40, 130], [345, 50], [350, 185], [40, 350], [215, 262], [240, 545], [360, 500], [50, 610], [350, 300], [45, 460]];
     const box = $('#rail'); box.innerHTML = `<svg viewBox="0 0 400 660" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="660" fill="#a8d48b"/><path d="M0 90Q120 60 200 130T400 120V0H0Z" fill="#b9de9d"/><path d="M400 215Q290 190 230 250T60 330T0 400V440Q60 400 110 380T270 280T400 250Z" fill="#7cc4d6"/><path d="M0 500Q130 470 230 540T400 540V660H0Z" fill="#97c878"/><path d="${d}" fill="none" stroke="#8a6a48" stroke-width="17" stroke-dasharray="5 7"/><path d="${d}" fill="none" stroke="#17324d" stroke-width="9"/><path d="${d}" fill="none" stroke="#b9de9d" stroke-width="5"/>${tr.map(([x, y]) => `<g transform="translate(${x} ${y})"><rect x="-2" y="-12" width="4" height="12" fill="#7b5233"/><circle cy="-20" r="12" fill="#3b9a5f"/></g>`).join('')}</svg>`;
     course.stations.forEach((s, i) => {
@@ -55,7 +55,7 @@
     const it = g.queue[g.i], fails = [0], q = it.g(it.lv), stage = el.querySelector('.stage'), tip = el.querySelector('.tip'), keys = el.querySelector('.keys'), chk = el.querySelector('.chk'), fb = el.querySelector('.fb'), head = el.querySelector('.ph h2');
     if (window.speechSynthesis) speechSynthesis.cancel();
     T.q = q; stage.className = 'stage t-' + q.type; stage.innerHTML = keys.innerHTML = tip.innerHTML = ''; fb.hidden = true; key = hot = null; head.innerHTML = q.p; chk.hidden = false; chk.disabled = true; keys.hidden = true;
-    el.querySelectorAll('.say').forEach(x => x.remove()); if (q.say && T.canSpeak('en')) { const b = h('button', 'say', 'Nghe'); b.onclick = () => T.sayEn(q.say); el.querySelector('.ph').append(b); if (q.auto) T.sayEn(q.say); } else if (T.canSpeak()) { const b = h('button', 'say', 'Đọc đề'); b.onclick = () => T.speak(q.p); el.querySelector('.ph').append(b); }
+    el.querySelectorAll('.say').forEach(x => x.remove()); if (q.say && T.canSpeak('en')) { const b = h('button', 'say', 'Nghe'); b.onclick = () => T.sayEn(q.say); el.querySelector('.ph').append(b); if (q.auto) T.sayEn(q.say); } else if (course.grade < 6 && T.canSpeak()) { const b = h('button', 'say', 'Đọc đề'); b.onclick = () => T.speak(q.p); el.querySelector('.ph').append(b); }
     const go = () => { const f = g.i / g.queue.length; el.querySelector('.strip .train').style.left = `calc(${f} * (100% - var(--tw)))`; el.querySelector('.cnt').textContent = `Câu ${g.i + 1}/${g.queue.length}`; }; go();
     let over = false;
     const sheet = (cls, title, body, btn, fn) => { fb.className = 'fb ' + cls; fb.innerHTML = `<div><strong>${title}</strong><p>${body}</p></div>`; const b = h('button', 'main', btn); fb.append(b); fb.hidden = false; const f = () => { if (me !== session) return; primary = null; fb.hidden = true; fn(); }; b.onclick = f; primary = f; b.focus({ preventScroll: true }); };
@@ -103,11 +103,11 @@
   const dlg = $('#dlg');
   T.dialog = (title, body) => { dlg.innerHTML = `<div class="dh"><h2>${title}</h2><button type="button" class="alt">Đóng</button></div>`; dlg.querySelector('button').onclick = () => dlg.close(); const b = h('div', 'db', body); dlg.append(b); if (!dlg.open) dlg.showModal(); return b; };
   const stampHTML = (s, on) => `<div class="stamp${on ? '' : ' off'}"><span>${T.scene(s.id)}</span><b>${s.name}</b></div>`;
-  $('#bStamp').onclick = () => { const n = course.stations.filter(doneStation).length; T.dialog(`Sổ tem môn ${course.subject}`, `<p>Học xong tất cả các bài của một ga để nhận tem. Em đã có <b>${n}/${course.stations.length}</b> tem.</p><div class="stamps">${course.stations.map(s => stampHTML(s, doneStation(s))).join('')}</div>`); };
+  $('#bStamp').onclick = () => { const n = course.stations.filter(doneStation).length; T.dialog(`Sổ tem môn ${course.subject} lớp ${course.grade}`, `<p>Học xong tất cả các bài của một ga để nhận tem. Em đã có <b>${n}/${course.stations.length}</b> tem.</p><div class="stamps">${course.stations.map(s => stampHTML(s, doneStation(s))).join('')}</div>`); };
   $('#bAdult').onclick = () => {
     const rowsOf = c => flat(c).filter(x => S.lesson(x.l.id).stars).map(x => { const r = S.lesson(x.l.id), k = T.isWeak(r), p = r.total ? Math.round(100 * r.first / r.total) + '%' : 'Học ở máy khác'; return `<tr class="${k ? 'weak' : ''}"><td>${name(x.l)}. ${x.l.t}</td><td>${r.plays || '–'}</td><td>${p}${k ? '<br><small>nên ôn lại</small>' : ''}</td></tr>`; }).join(''), tabs = courses.map(c => [c, rowsOf(c)]).filter(x => x[1]), rows = tabs.length;
-    const b = T.dialog('Góc phụ huynh, thầy cô', `<p>${course.note} Mọi bài đều mở sẵn để học theo tiến độ trên lớp. Kết quả chỉ lưu trên trình duyệt này.</p>${rows ? tabs.map(([c, r]) => `<h3>${c.subject}</h3><table class="data rep"><tr><th>Bài đã học</th><th>Số lượt</th><th>Đúng ngay lần đầu</th></tr>${r}</table>`).join('') : '<p><b>Chưa có bài nào được hoàn thành.</b></p>'}`);
-    T.transferUI(b, courses, d => { dlg.close(); setCourse(d.course); drawMap(); T.sfx('ok'); T.dialog('Đã khôi phục', `<p>Đã gộp <b>${d.done} bài ${d.course.subject}</b>, <b>${d.stars} sao</b> vào máy này.</p>${S.failed ? '<p class="warn">Trình duyệt không cho lưu trên máy này, đóng trang sẽ mất kết quả.</p>' : ''}`); });
+    const b = T.dialog('Góc phụ huynh, thầy cô', `<p>${course.note} Mọi bài đều mở sẵn để học theo tiến độ trên lớp. Kết quả chỉ lưu trên trình duyệt này.</p>${rows ? tabs.map(([c, r]) => `<h3>${c.subject} lớp ${c.grade}</h3><table class="data rep"><tr><th>Bài đã học</th><th>Số lượt</th><th>Đúng ngay lần đầu</th></tr>${r}</table>`).join('') : '<p><b>Chưa có bài nào được hoàn thành.</b></p>'}`);
+    T.transferUI(b, courses, d => { dlg.close(); setCourse(d.course); drawMap(); T.sfx('ok'); T.dialog('Đã khôi phục', `<p>Đã gộp <b>${d.done} bài ${d.course.subject} lớp ${d.course.grade}</b>, <b>${d.stars} sao</b> vào máy này.</p>${S.failed ? '<p class="warn">Trình duyệt không cho lưu trên máy này, đóng trang sẽ mất kết quả.</p>' : ''}`); });
     if (rows) { const x = h('button', 'danger', 'Xoá toàn bộ kết quả'); let sure = false; x.onclick = () => { if (!sure) { sure = true; x.textContent = 'Bấm lần nữa để xoá hẳn'; return; } S.reset(); dlg.close(); cur = nextUp().s; drawMap(); }; b.append(x); }
   };
   $('#bContact').onclick = () => T.dialog('Liên hệ', `<p>Bạn thấy câu hỏi nào chưa đúng, lời văn khó hiểu, hay muốn góp ý thêm bài, cứ viết cho tác giả.</p>
@@ -116,7 +116,19 @@
     <dl><dt>PayPal</dt><dd><a href="https://paypal.me/evilcoder13" target="_blank" rel="noopener noreferrer">paypal.me/evilcoder13</a></dd><dt>MoMo hoặc chuyển khoản nhanh</dt><dd>0989 993 597</dd></dl></div>
     <img src="img/momo-qr.png" width="303" height="324" alt="Mã QR MoMo và VietQR để chuyển khoản cho tác giả"></section>`);
   $('#bSound').onclick = () => { S.data.sound = !S.data.sound; S.write(); T.sfx('tap'); drawMap(); };
-  [1, 2, 3, 4, 5].forEach(n => { const b = h('button', n === course.grade ? 'on' : '', `Lớp ${n}`); if (n === course.grade) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (n !== course.grade) T.dialog(`Lớp ${n}`, `<p>Tuyến tàu Lớp ${n} đang được xây dựng. Hiện nay em có thể học <b>${courses.map(c => c.subject).join(', ')}</b> lớp 3, học kỳ 2.</p>`); }; $('#grades').append(b); });
+/* Các lớp có nội dung bấm vào là chuyển; lớp chưa có thì báo đang xây dựng. */
+  function grades() {
+    const nav = $('#grades'), has = [...new Set(courses.map(c => c.grade))]; nav.innerHTML = '';
+    [...new Set([1, 2, 3, 4, 5, ...has])].sort((a, b) => a - b).forEach(n => {
+      const on = n === course.grade, b = h('button', on ? 'on' : has.includes(n) ? '' : 'soon', `Lớp ${n}`); if (on) b.setAttribute('aria-current', 'true');
+      b.onclick = () => {
+        if (on) return;
+        if (has.includes(n)) { T.sfx('tap'); setCourse(courses.find(c => c.grade === n)); $('#map').classList.remove('open'); drawMap(); return; }
+        T.dialog(`Lớp ${n}`, `<p>Tuyến tàu Lớp ${n} đang được xây dựng. Hiện nay có:</p><ul>${has.map(k => `<li><b>Lớp ${k}, học kỳ 2:</b> ${courses.filter(c => c.grade === k).map(c => c.subject).join(', ')}</li>`).join('')}</ul>`);
+      };
+      nav.append(b);
+    });
+  }
 
   function scratch(q) {
     const b = T.dialog('Giấy nháp', `<p>${q}</p><canvas></canvas>`), c = b.querySelector('canvas'), x = c.getContext('2d'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1; c.width = r.width * k; c.height = r.height * k; x.scale(k, k); x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = '#17324d';

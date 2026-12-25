@@ -42,14 +42,14 @@
         let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { const g = getSelection(), r = document.createRange(); r.selectNodeContents(out); g.removeAllRanges(); g.addRange(r); try { ok = document.execCommand('copy'); } catch (z) { /* người dùng tự chép */ } }
         cp.textContent = ok ? 'Đã chép' : 'Hãy chép tay mã này';
       };
-      const row = h('div', 'cr'); row.append(h('b', 'cs', c.subject), out, cp); w.append(row);
+      const row = h('div', 'cr'); row.append(h('b', 'cs', `${c.subject} ${c.grade}`), out, cp); w.append(row);
     });
     const id = 'codeIn', row = h('form', 'cr'), i = h('input'), b = h('button', 'main', 'Khôi phục'), msg = h('p', 'cm'); msg.setAttribute('role', 'status');
     Object.assign(i, { id, autocomplete: 'off', spellcheck: false, placeholder: 'Ví dụ: 3XXX-XXXX-XXXX' }); i.setAttribute('autocapitalize', 'characters'); b.type = 'submit';
     let d = null; i.oninput = () => { d = null; b.textContent = 'Khôi phục'; msg.textContent = ''; };
     row.onsubmit = e => {
       e.preventDefault();
-      if (!d) { d = T.readAny(i.value, list); msg.className = 'cm' + (d ? '' : ' warn'); if (!d) { msg.textContent = 'Mã chưa đúng. Hãy so lại từng nhóm 4 ký tự.'; return; } msg.textContent = `Mã môn ${d.course.subject} có ${d.done} bài đã học, ${d.stars} sao. Kết quả sẽ được gộp vào máy này, không xoá bài đã có.`; b.textContent = 'Đồng ý, gộp vào'; return; }
+      if (!d) { d = T.readAny(i.value, list); msg.className = 'cm' + (d ? '' : ' warn'); if (!d) { msg.textContent = 'Mã chưa đúng. Hãy so lại từng nhóm 4 ký tự.'; return; } msg.textContent = `Mã môn ${d.course.subject} lớp ${d.course.grade} có ${d.done} bài đã học, ${d.stars} sao. Kết quả sẽ được gộp vào máy này, không xoá bài đã có.`; b.textContent = 'Đồng ý, gộp vào'; return; }
       T.applyCode(d); after(d);
     };
     const lb = h('label', '', 'Nhập mã từ máy khác (từng mã một):'); lb.htmlFor = id; row.append(i, b); w.append(lb, row, msg); box.append(w);
