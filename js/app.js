@@ -112,7 +112,7 @@
   };
   $('#bContact').onclick = () => T.dialog('Liên hệ', `<p>Bạn thấy câu hỏi nào chưa đúng, lời văn khó hiểu, hay muốn góp ý thêm bài, cứ viết cho tác giả.</p>
     <dl><dt>Email</dt><dd><a href="mailto:daomanhthang1986@gmail.com">daomanhthang1986@gmail.com</a></dd><dt>Điện thoại</dt><dd><a href="tel:+84989993597">0989 993 597</a></dd></dl>
-    <section class="cafe"><div><h3>Mời tác giả ly cà phê</h3><p>Phần này dành cho người lớn. Trò chơi miễn phí và không có quảng cáo. Nếu Tàu Toán giúp được bé nhà mình và bạn thấy vui lòng, có thể mời tác giả một ly cà phê.</p><p>Không mời cũng không sao. Bé ghé chơi là quý rồi.</p>
+    <section class="cafe"><div><h3>Mời tác giả ly cà phê</h3><p>Phần này dành cho người lớn. Trò chơi miễn phí và không có quảng cáo. Nếu Tàu Tri Thức giúp được bé nhà mình và bạn thấy vui lòng, có thể mời tác giả một ly cà phê.</p><p>Không mời cũng không sao. Bé ghé chơi là quý rồi.</p>
     <dl><dt>PayPal</dt><dd><a href="https://paypal.me/evilcoder13" target="_blank" rel="noopener noreferrer">paypal.me/evilcoder13</a></dd><dt>MoMo hoặc chuyển khoản nhanh</dt><dd>0989 993 597</dd></dl></div>
     <img src="img/momo-qr.png" width="303" height="324" alt="Mã QR MoMo và VietQR để chuyển khoản cho tác giả"></section>`);
   $('#bSound').onclick = () => { S.data.sound = !S.data.sound; S.write(); T.sfx('tap'); drawMap(); };

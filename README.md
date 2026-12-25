@@ -1,10 +1,10 @@
-# Tàu Toán
+# Tàu Tri Thức
 
 Game trình duyệt giúp học sinh lớp 3 luyện Toán, Tiếng Việt và Tiếng Anh. Bé lái đoàn tàu qua 9 ga từ Lào Cai vào Sài Gòn, mỗi ga là một chủ đề trong sách.
 
 **Chơi ngay: https://evilcoder13.github.io/toancap1/**
 
-![Bản đồ các ga, đặt tính từng chữ số và xoay kim đồng hồ](docs/man-hinh.jpg)
+![Bản đồ các ga, đặt tính, đọc hiểu và từ vựng tiếng Anh](docs/man-hinh.jpg)
 
 Hiện có **lớp 3, học kỳ 2** với ba môn, phạm vi kiến thức theo bộ *Kết nối tri thức với cuộc sống*. Các lớp 1, 2, 4, 5 sẽ bổ sung sau.
 
