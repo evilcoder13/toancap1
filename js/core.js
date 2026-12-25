@@ -44,6 +44,9 @@
       data.lessons[id] = { stars: Math.max(l.stars, stars), plays: l.plays + 1, first: l.first + first, total: l.total + total };
       T.save.write();
     },
+    /* Kỷ lục Tốc hành từng môn; môn Toán giữ chỗ lưu cũ (best). */
+    best(c) { return c.id === 'l3k2' ? data.best : (data.bests || {})[c.id] || 0; },
+    setBest(c, n) { if (c.id === 'l3k2') data.best = n; else (data.bests = data.bests || {})[c.id] = n; },
     reset() { const snd = data.sound; data = blank(); data.sound = snd; T.save.write(); }
   };
 
@@ -67,10 +70,10 @@
   };
   /* Giọng đọc: chọn giọng Việt tự nhiên nhất máy có; giọng máy espeak chỉ dùng khi không còn giọng khác. */
   const rank = v => (/natural|neural|online/i.test(v.name) ? 4 : /premium|enhanced/i.test(v.name) ? 3 : /google|linh|microsoft/i.test(v.name) ? 2 : /espeak/i.test(v.name + v.voiceURI) ? 0 : 1);
-  T.bestVoice = list => list.filter(v => /^vi/i.test(v.lang)).sort((a, b) => rank(b) - rank(a))[0];
-  const viVoice = () => window.speechSynthesis && T.bestVoice(speechSynthesis.getVoices());
+  T.bestVoice = (list, lang) => list.filter(v => v.lang.toLowerCase().startsWith(lang || 'vi')).sort((a, b) => rank(b) - rank(a))[0];
+  const voice = lang => window.speechSynthesis && T.bestVoice(speechSynthesis.getVoices(), lang);
   if (window.speechSynthesis) speechSynthesis.getVoices(); // một số trình duyệt nạp danh sách giọng chậm
-  T.canSpeak = () => !!viVoice();
+  T.canSpeak = lang => !!voice(lang || 'vi');
   /* Đổi đề bài thành lời: số, ký hiệu, đơn vị viết hẳn ra chữ. Trả về từng câu để có quãng nghỉ. */
   T.spoken = html => {
     const d = document.createElement('div'); d.innerHTML = html;
@@ -84,10 +87,23 @@
       .replace(/(\d)(?=\p{L})/gu, '$1 ').replace(/\d+/g, n => T.read(+n)).replace(/tháng bốn(?!\p{L})/gu, 'tháng tư').replace(/([:?])\s*\./g, '$1');
     return t.replace(/\s+/g, ' ').replace(/ ([.,?])/g, '$1').split(/(?<=[.?:…])\s+/).map(x => x.replace(/^[.,\s]+/, '').trim()).filter(Boolean);
   };
+  /* Tách lời theo ngôn ngữ: phần .en đọc bằng giọng Anh, còn lại đọc bằng giọng Việt. */
+  T.speech = html => {
+    const d = document.createElement('div'), en = []; d.innerHTML = html;
+    d.querySelectorAll('.en').forEach(e => { if (!e.textContent.trim()) return; en.push(e.textContent.trim()); e.textContent = String.fromCharCode(0xe000 + en.length - 1); });
+    return T.spoken(d.innerHTML).flatMap(x => x.split(/([\ue000-\uf8ff])/)).filter(x => /[\p{L}\ue000-\uf8ff]/u.test(x)).map(x => { const c = x.charCodeAt(0) - 0xe000; return c >= 0 && c < 6400 ? ['en', en[c]] : ['vi', x.trim()]; });
+  };
+  const utter = ([lang, x]) => { const v = voice(lang); if (!v) return; const u = new SpeechSynthesisUtterance(x); u.voice = v; u.lang = v.lang; u.rate = 0.85; speechSynthesis.speak(u); };
   T.speak = html => {
-    const v = viVoice(); if (!v) return;
+    if (!window.speechSynthesis) return;
     const on = speechSynthesis.speaking; speechSynthesis.cancel(); if (on) return; // bấm lần nữa để dừng
-    T.spoken(html).forEach(x => { const u = new SpeechSynthesisUtterance(x); u.voice = v; u.lang = v.lang; u.rate = 0.85; speechSynthesis.speak(u); });
+    T.speech(html).forEach(utter);
+  };
+  T.sayEn = x => { if (!T.canSpeak('en')) return; speechSynthesis.cancel(); utter(['en', x.replace(/<[^>]+>/g, '')]); };
+  let emo; // máy có vẽ được hình emoji màu không
+  T.emoji = () => {
+    if (emo == null) try { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 24; x.font = '18px sans-serif'; x.textBaseline = 'top'; x.fillText('🦜', 0, 0); const p = x.getImageData(0, 0, 24, 24).data; emo = false; for (let i = 0; i < p.length; i += 4) if (p[i + 3] > 99 && Math.abs(p[i] - p[i + 1]) + Math.abs(p[i + 1] - p[i + 2]) > 60) { emo = true; break; } } catch (e) { emo = false; }
+    return emo;
   };
   T.h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 })();

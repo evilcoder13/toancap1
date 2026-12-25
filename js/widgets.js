@@ -38,7 +38,7 @@
   /* ---- Chọn đáp án ---- */
   W.choice = (q, st, api) => {
     if (q.v) st.append(h('div', 'visual', q.v));
-    let sel = -1; const w = h('div', 'opts' + (q.row ? ' row' : '')), bs = q.opts.map((o, i) => { const b = h('button', 'opt', o); b.onclick = () => { sel = i; bs.forEach((x, j) => { x.classList.toggle('sel', j === i); x.setAttribute('aria-pressed', j === i); }); T.sfx('tap'); api.ready(true); }; w.append(b); return b; });
+    let sel = -1; const w = h('div', 'opts' + (q.row ? ' row' : '') + (q.col ? ' col1' : '')), bs = q.opts.map((o, i) => { const b = h('button', 'opt', o); b.onclick = () => { sel = i; bs.forEach((x, j) => { x.classList.toggle('sel', j === i); x.setAttribute('aria-pressed', j === i); }); T.sfx('tap'); api.ready(true); }; w.append(b); return b; });
     st.append(w);
     api.hot(k => { if (bs[+k - 1] && !bs[+k - 1].disabled) bs[+k - 1].click(); });
     return { check: () => sel === q.ans, retry: () => { bs[sel].disabled = true; bs[sel].classList.remove('sel'); sel = -1; api.ready(false); } };
@@ -187,5 +187,47 @@
     }
     const Q = Math.floor(q.a / d), R = q.a % d; q.ex = `${fmt(q.a)} : ${d} = <b>${fmt(Q)}</b>${R ? ` (dư <b>${R}</b>)` : ''}`;
     return { step: stepper(steps, api) };
+  };
+
+  /* ---- Xếp từ, chữ cái hoặc câu theo thứ tự ---- */
+  W.arrange = (q, st, api) => {
+    const top = h('div', 'line kb' + (q.block ? ' block' : '') + (q.letters ? ' letters' : '')), pool = h('div', 'chips kb' + (q.block ? ' block' : '') + (q.letters ? ' letters' : '')); let seq = [], mix;
+    if (q.en || q.letters) [top, pool].forEach(e => { e.lang = 'en'; });
+    do mix = T.shuffle(q.tokens); while (mix.join() === q.tokens.join() && new Set(q.tokens).size > 1);
+    const bs = mix.map((t, i) => { const b = h('button', 'chip', t); b.onclick = () => { seq.push(i); T.sfx('tap'); draw(); }; pool.append(b); return b; });
+    const draw = () => { top.innerHTML = ''; seq.forEach((k, i) => { const b = h('button', 'chip', mix[k]); b.setAttribute('aria-label', 'Bỏ ' + mix[k]); b.onclick = () => { seq.splice(i, 1); draw(); }; top.append(b); }); if (!seq.length) top.append(h('span', 'ghost', 'Chạm vào từng phần theo thứ tự')); bs.forEach((b, i) => (b.disabled = seq.includes(i))); api.ready(seq.length === mix.length); };
+    api.hot(k => { if (k === 'Backspace') { seq.pop(); draw(); } });
+    st.append(top, pool); draw();
+    return { check: () => q.answers.includes(seq.map(i => mix[i]).join(q.sep)), retry: () => { let k = 0; while (k < seq.length && mix[seq[k]] === q.tokens[k]) k++; seq = seq.slice(0, k); draw(); } };
+  };
+
+  /* ---- Xếp nhóm: chọn ô cho từng thẻ ---- */
+  W.sort = (q, st, api) => {
+    const put = q.items.map(() => -1), now = h('div', 'now'), row = h('div', 'groups kb'); let last = -1;
+    const draw = () => {
+      const i = put.indexOf(-1); now.innerHTML = i < 0 ? '<span class="ghost">Đã xếp xong. Chạm vào thẻ để xếp lại.</span>' : `<span class="chip big1">${q.items[i][0]}</span>`;
+      if (q.speakItems && i >= 0 && i !== last) { const b = h('button', 'say', 'Nghe'); b.onclick = () => T.sayEn(q.items[i][0]); if (T.canSpeak('en')) now.append(b); }
+      row.innerHTML = ''; q.groups.forEach((g, k) => { const c = h('div', 'grp'), b = h('button', 'opt', g); b.disabled = i < 0; b.onclick = () => { put[i] = k; T.sfx('tap'); draw(); const n = row.children[k].firstChild; if (!n.disabled) n.focus({ preventScroll: true }); }; c.append(b); q.items.forEach((x, j) => { if (put[j] !== k) return; const e = h('button', 'chip', x[0]); e.onclick = () => { put[j] = -1; draw(); }; c.append(e); }); row.append(c); });
+      api.ready(i < 0);
+    };
+    api.hot(k => { const b = row.children[+k - 1]; if (b && !b.firstChild.disabled) b.firstChild.click(); });
+    st.append(now, row); draw();
+    return { check: () => put.every((x, j) => x === q.items[j][1]), retry: () => { put.forEach((x, j) => { if (x !== q.items[j][1]) put[j] = -1; }); draw(); } };
+  };
+
+  /* ---- Nối cặp: tự chấm từng cặp ---- */
+  W.match = (q, st, api) => {
+    api.self(); const g = h('div', 'pairs kb'), n = q.pairs.length, sel = [null, null], bad = {}; let done = 0;
+    const col = [T.shuffle(q.pairs.map((_, i) => i)), T.shuffle(q.pairs.map((_, i) => i))], cs = col.map(() => h('div'));
+    const bs = col.map((c, s) => c.map(i => { const b = h('button', 'opt', q.pairs[i][s]); b.dataset.i = i; b.onclick = () => tap(s, i, b); cs[s].append(b); return b; }));
+    const clear = () => { bs.flat().forEach(b => b.classList.remove('sel')); sel[0] = sel[1] = null; };
+    const tap = (s, i, b) => {
+      bs[s].forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel[s] = i; T.sfx('tap');
+      if (sel[0] == null || sel[1] == null) return;
+      const [l, r] = sel; clear();
+      if (l === r) { bs.flat().filter(x => +x.dataset.i === l).forEach(x => { x.disabled = true; x.classList.add('ok', 'c' + done % 4); }); api.tip(''); if (++done === n) api.done(); return; }
+      api.miss(); bad[l] = (bad[l] || 0) + 1; api.tip(bad[l] > 1 ? `<b>${q.pairs[l][0]}</b> đi với <b>${q.pairs[l][1]}</b>.` : 'Chưa đúng cặp. ' + q.hint);
+    };
+    g.append(...cs); st.append(g); return {};
   };
 })();

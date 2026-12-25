@@ -214,7 +214,8 @@
   T.courses = T.courses || {};
   T.addCourse = c => (T.courses[c.id] = c);
   T.addCourse({
-    id: 'l3k2', code: '3', grade: 3, name: 'Lớp 3 – Học kỳ 2', quick,
+    id: 'l3k2', code: '3', grade: 3, subject: 'Toán', scratch: true, name: 'Toán lớp 3 – Học kỳ 2', quick,
+    note: 'Nội dung theo mục lục Toán 3 tập hai (bộ Kết nối tri thức), Bài 45–81.',
     stations: [
       { id: 'laocai', name: 'Lào Cai', topic: 'Các số đến 10 000', lessons: range(45, 49) },
       { id: 'hanoi', name: 'Hà Nội', topic: 'Chu vi, diện tích một số hình phẳng', lessons: range(50, 53) },

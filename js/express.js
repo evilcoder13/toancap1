@@ -46,8 +46,8 @@
       draw(); requestAnimationFrame(frame);
     }
     function finish() {
-      stop(); const best = score > T.save.data.best; if (best) { T.save.data.best = score; T.save.write(); }
-      const d = T.h('div', 'xend', `<h2>Tàu về bến</h2><p>Em bẻ ghi đúng <b>${right}</b> lần, được <b>${score} điểm</b>.${best ? ' Kỷ lục mới!' : ` Kỷ lục: ${T.save.data.best} điểm.`}</p>`);
+      stop(); const best = score > T.save.best(course); if (best) { T.save.setBest(course, score); T.save.write(); }
+      const d = T.h('div', 'xend', `<h2>Tàu về bến</h2><p>Em bẻ ghi đúng <b>${right}</b> lần, được <b>${score} điểm</b>.${best ? ' Kỷ lục mới!' : ` Kỷ lục: ${T.save.best(course)} điểm.`}</p>`);
       const a = T.h('button', 'main', 'Chạy chuyến nữa'), b = T.h('button', 'alt', 'Về bản đồ'); a.onclick = () => T.express(course); b.onclick = () => T.screen('map'); d.append(a, b); el.append(d); a.focus();
     }
     requestAnimationFrame(frame);
